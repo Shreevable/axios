@@ -119,6 +119,16 @@ Do not store raw diffs or line-number-only instructions here; prefer stable sect
 - **Examples:** Include a short TypeScript example with `export const someFlag = Symbol('some flag used in request interceptor')`, `declare module 'axios' { interface AxiosRequestConfig { [someFlag]?: boolean } }`, and a request interceptor reading `config[someFlag]`.
 - **Notes:** README, TypeScript/request-config docs, and Spanish, French, and Chinese translations now show module augmentation and an interceptor example, limited explicitly to own enumerable symbol properties.
 
+### Streamed request bodies bypass automatic redirects
+
+- **Change:** Document that streamed request bodies (Node HTTP adapter) no longer automatically follow redirects, and why.
+- **Source:** `PRE_RELEASE_CHANGELOG.md` Bug Fixes, Node HTTP adapter - large streamed uploads, closes #5662.
+- **Status:** Pending.
+- **Docs targets:** README request-config `maxRedirects` description; Node HTTP adapter / streaming upload guidance; troubleshooting or FAQ section (large file upload errors); migration/upgrade notes; translated docs after the English documentation is finalized.
+- **Required content:** Explain that when the Node HTTP adapter sends a streamed request body (e.g. a `form-data` instance, an `fs.ReadStream`, or any other `Readable`), axios now always uses the native `http`/`https` transport and does not automatically follow `3xx` redirect responses, regardless of the configured `maxRedirects`. The caller receives the `3xx` response directly (the same behavior as explicitly setting `maxRedirects: 0`) and can re-issue the request against the redirect target manually if needed. Explain why: the `follow-redirects` dependency used for automatic redirect-following does not propagate stream backpressure, which could cause very large (multi-GB) streamed uploads over HTTPS to overrun the socket's write queue and fail with a low-level `write EPROTO` error. Non-streamed request bodies (strings, Buffers, plain objects) are unaffected and continue to follow redirects as before.
+- **Examples:** Show a `form-data` multipart upload example noting that a `3xx` response from the server is returned as-is rather than followed, contrasted with a plain JSON body request that still follows redirects normally.
+- **Notes:** Present this as a documented, intentional fix for a real large-upload failure (axios/axios#5662), not a regression. Cross-reference the `maxRedirects: 0` documentation since the new streamed-body behavior matches it exactly. The underlying `follow-redirects` backpressure gap is tracked upstream; revisit this note if a future `follow-redirects` release resolves it and axios changes behavior again.
+
 ### FormData literal key parsing
 
 - **Change:** Document that `formToJSON`/`formDataToJSON` only split FormData field names on dot notation and bracket notation.
